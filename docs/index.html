@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>J.A.R.V.I.S. — Offline-First Windows AI Voice Assistant</title>
+  <meta name="description" content="Hands-free Windows desktop AI voice assistant built with Python, PySide6, Faster-Whisper, Vosk, Windows SAPI5, and UI Automation." />
+  <style>
+    :root {
+      --bg: #050a14;
+      --panel: rgba(12, 22, 38, 0.85);
+      --border: rgba(56, 189, 248, 0.24);
+      --cyan: #38bdf8;
+      --cyan-glow: rgba(56, 189, 248, 0.35);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.14), transparent 55%),
+        linear-gradient(180deg, #040812 0%, #07101f 100%);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+    }
+    .container { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    header {
+      text-align: center;
+      padding: 48px 16px 36px;
+    }
+    .reactor {
+      width: 96px;
+      height: 96px;
+      margin: 0 auto 24px;
+      border-radius: 50%;
+      border: 3px solid var(--cyan);
+      box-shadow: 0 0 28px var(--cyan-glow), inset 0 0 20px var(--cyan-glow);
+      display: grid;
+      place-items: center;
+      position: relative;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    .reactor::before {
+      content: "";
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: 2px dashed rgba(125, 211, 252, 0.8);
+      animation: spin 10s linear infinite;
+    }
+    .reactor::after {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--cyan);
+      box-shadow: 0 0 18px var(--cyan);
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 24px var(--cyan-glow), inset 0 0 18px var(--cyan-glow); }
+      50% { transform: scale(1.04); box-shadow: 0 0 40px rgba(56, 189, 248, 0.55), inset 0 0 28px rgba(56, 189, 248, 0.45); }
+    }
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .badge {
+      display: inline-block;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(56, 189, 248, 0.08);
+      color: var(--cyan);
+      font-size: 0.78rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      letter-spacing: 0.08em;
+      color: #f8fafc;
+      margin-bottom: 12px;
+    }
+    .subtitle {
+      max-width: 720px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.08rem;
+    }
+    .cta-row {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 22px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-decoration: none;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-2px); }
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #03111f;
+      box-shadow: 0 6px 24px rgba(56, 189, 248, 0.32);
+    }
+    .btn-secondary {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+    }
+    section { margin-top: 42px; }
+    h2 {
+      font-size: 1.35rem;
+      color: #f1f5f9;
+      margin-bottom: 16px;
+      border-left: 3px solid var(--cyan);
+      padding-left: 12px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+    }
+    .card h3 {
+      color: var(--cyan);
+      font-size: 1.04rem;
+      margin-bottom: 8px;
+    }
+    .card p { color: var(--muted); font-size: 0.94rem; }
+    .cmd-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 10px;
+    }
+    .cmd {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.9rem;
+      color: #bae6fd;
+    }
+    .cmd span { display: block; color: var(--muted); font-family: "Segoe UI", sans-serif; font-size: 0.82rem; margin-top: 4px; }
+    .stack {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+      color: #e0f2fe;
+    }
+    footer {
+      margin-top: 56px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+      border-top: 1px solid rgba(148, 163, 184, 0.14);
+      padding-top: 22px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="reactor" aria-hidden="true"></div>
+      <div class="badge">Windows 10 / 11 Desktop AI Assistant</div>
+      <h1>J.A.R.V.I.S.</h1>
+      <p class="subtitle">
+        A 100% hands-free, offline-first Windows voice assistant powered by PySide6, Hybrid Speech Recognition
+        (Google Web Speech + Faster-Whisper + Vosk grammars), Windows SAPI5 TTS, and UI Automation.
+      </p>
+      <div class="cta-row">
+        <a id="download-btn" class="btn btn-primary" href="../releases/latest" target="_blank" rel="noopener">
+          Download Windows Release (.zip)
+        </a>
+        <a id="repo-btn" class="btn btn-secondary" href="https://github.com/prakash95150" target="_blank" rel="noopener">
+          View Source on GitHub
+        </a>
+      </div>
+    </header>
+
+    <section>
+      <h2>Core Capabilities</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Hands-Free Wake &amp; Barge-In</h3>
+          <p>Always-on Vosk wake-word gate ("Hey Jarvis"), instant voice interruption ("Stop"), 12s follow-up listening, and constrained confirmation grammar for reliable "Yes" / "Cancel" handling.</p>
+        </div>
+        <div class="card">
+          <h3>App, Paint &amp; Notepad Automation</h3>
+          <p>Indexes Start Menu, Registry, and Microsoft Store (UWP) apps. Dictates into Notepad, draws vector art directly in MS Paint, and dismisses Save prompts on "Close Paint".</p>
+        </div>
+        <div class="card">
+          <h3>Chrome Profiles &amp; Voice Scroll</h3>
+          <p>Launches Google Chrome profiles by name or email, opens Incognito tabs, searches YouTube or Google, and scrolls active pages rapidly with "scroll", "go down", and "go up".</p>
+        </div>
+        <div class="card">
+          <h3>Safety-Gated WhatsApp Control</h3>
+          <p>Automates WhatsApp Desktop messaging, voice/video calls, and cutting active calls via Windows UI Automation—gated behind explicit user confirmation.</p>
+        </div>
+        <div class="card">
+          <h3>System Utilities &amp; Power</h3>
+          <p>Checks time, date, battery, CPU, RAM, and disk; controls master speaker volume via Core Audio (pycaw); locks screen; and confirms shutdown or restart.</p>
+        </div>
+        <div class="card">
+          <h3>English, Telugu &amp; Local AI</h3>
+          <p>Understands English and Telugu/Tenglish commands, addresses you personally by name, replies gently on gratitude, and pairs local Ollama with an offline developer Q&amp;A fallback.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Example Voice Commands</h2>
+      <div class="cmd-list">
+        <div class="cmd">"Hey Jarvis, open Chrome in Incognito"<span>Launches Incognito window</span></div>
+        <div class="cmd">"Open YouTube and search Python"<span>Searches YouTube directly</span></div>
+        <div class="cmd">"Go down" / "Scroll up in YouTube"<span>Scrolls active Chrome or YouTube page</span></div>
+        <div class="cmd">"Open Paint and draw a house"<span>Launches MS Paint and draws on canvas</span></div>
+        <div class="cmd">"Close Paint"<span>Selects Don't Save and closes cleanly</span></div>
+        <div class="cmd">"Open WhatsApp and call Madhav"<span>Prompts for confirmation, then dials via UIA</span></div>
+        <div class="cmd">"Cut the call" / "End the call"<span>Ends active WhatsApp call</span></div>
+        <div class="cmd">"Restart my laptop" / "Shutdown PC"<span>Prompts confirmation before reboot/shutdown</span></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Built With</h2>
+      <div class="stack">
+        <span class="pill">Python 3.9+</span>
+        <span class="pill">PySide6</span>
+        <span class="pill">Faster-Whisper</span>
+        <span class="pill">Vosk Offline Grammar</span>
+        <span class="pill">Google Web Speech</span>
+        <span class="pill">Windows SAPI5 TTS</span>
+        <span class="pill">UI Automation (comtypes)</span>
+        <span class="pill">pycaw &amp; psutil</span>
+        <span class="pill">PyAutoGUI</span>
+        <span class="pill">Ollama + Offline AI</span>
+      </div>
+    </section>
+
+    <footer>
+      J.A.R.V.I.S. Windows Desktop Voice Assistant &middot; Requires Windows 10/11 microphone access for voice control
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const host = window.location.hostname || "";
+      const parts = window.location.pathname.split("/").filter(Boolean);
+      const downloadBtn = document.getElementById("download-btn");
+      const repoBtn = document.getElementById("repo-btn");
+      if (host.endsWith(".github.io") && parts.length >= 1) {
+        const owner = host.replace(/\.github\.io$/, "");
+        const repo = parts[0];
+        const base = `https://github.com/${owner}/${repo}`;
+        downloadBtn.href = `${base}/releases/latest`;
+        repoBtn.href = base;
+      }
+    })();
+  </script>
+</body>
+</html>

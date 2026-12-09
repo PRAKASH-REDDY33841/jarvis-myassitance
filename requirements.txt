@@ -1,0 +1,25 @@
+# Core GUI & Async Workers
+PySide6>=6.7.0
+
+# Offline Speech Recognition (Faster-Whisper + Vosk) & Audio Input
+# Note: On Python 3.9 with pip >= 24, install setuptools<70 and srt with --no-build-isolation first if srt wheel build fails.
+faster-whisper>=1.1.0
+SpeechRecognition>=3.10.0
+vosk>=0.3.45
+sounddevice>=0.4.6
+numpy>=1.24.0
+
+# Offline Text-to-Speech (Windows SAPI5 via pywin32 + pyttsx3 fallback)
+pywin32>=306
+pyttsx3>=2.90
+
+# System Monitoring, Windows Volume & Controlled GUI Automation
+psutil>=5.9.0
+pycaw>=20230407
+pyautogui>=0.9.54
+
+# Network requests (used by model downloader & optional integrations)
+requests>=2.31.0
+
+# Testing
+pytest>=8.0.0

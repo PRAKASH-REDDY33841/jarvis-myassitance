@@ -1,0 +1,27 @@
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Local runtime artifacts, personal settings & large downloaded models
+config/settings.json
+logs/
+models/
+data/*.db
+*.log
+
+# Build & packaging
+build/
+dist/
+*.spec
+*.zip
+
+# IDE
+.vscode/
+.idea/
