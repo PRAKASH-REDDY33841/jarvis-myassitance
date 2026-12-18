@@ -75,9 +75,17 @@ def test_strip_wake_and_fillers() -> None:
     assert strip_wake_and_fillers("Open youtube, Jarvis!") == "open youtube"
 
 
-def test_unlisted_command_is_not_executed() -> None:
+def test_unlisted_command_is_not_executed(tmp_path: Path) -> None:
     launched = []
-    handler = ApplicationCommandHandler(launcher=lambda cmd: launched.append(cmd))
+    programs_dir = tmp_path / "Programs"
+    programs_dir.mkdir()
+    (programs_dir / "PowerShell 7 (x64).lnk").write_bytes(b"")
+    handler = ApplicationCommandHandler(
+        launcher=lambda cmd: launched.append(cmd),
+        start_menu_dirs=[programs_dir],
+        include_registry_apps=False,
+        include_uwp_apps=False,
+    )
 
     result = handler.handle("open powershell rm -rf")
     assert result.handled is False

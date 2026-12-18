@@ -643,6 +643,12 @@ class ApplicationCommandHandler:
                 if not target:
                     return None
 
+                # 0. Never treat shell-flag/dangerous CLI argument phrases as an app name
+                if re.search(r"(?:^|\s)(?:-+[a-z0-9]+|/[a-z])\b", target) or re.search(
+                    r"\b(?:rm|del|rmdir|format|reg|shutdown)\b", target
+                ):
+                    return None
+
                 # 1. Exact alias or known phonetic alias
                 for entry in self._entries.values():
                     if target in entry.aliases or target in entry.phonetic_aliases:
@@ -658,14 +664,18 @@ class ApplicationCommandHandler:
                     # Prefer shortest matching name (e.g. "Microsoft Edge" over "Microsoft Edge Dev")
                     return min(substring_matches, key=lambda e: len(e.display_name))
 
-                # 3. Fuzzy match against all indexed aliases
+                # 3. Fuzzy match against all indexed aliases (guarded against unrelated trailing words)
                 alias_map: Dict[str, ApplicationEntry] = {}
                 for entry in self._entries.values():
                     for alias in entry.aliases:
                         alias_map.setdefault(alias, entry)
-                close = difflib.get_close_matches(target, list(alias_map.keys()), n=1, cutoff=0.72)
+                close = difflib.get_close_matches(target, list(alias_map.keys()), n=1, cutoff=0.80)
                 if close:
-                    return alias_map[close[0]]
+                    matched_alias = close[0]
+                    target_words = target.split()
+                    alias_words = matched_alias.split()
+                    if len(target_words) <= 1 or len(target_words) == len(alias_words):
+                        return alias_map[matched_alias]
         return None
 
     def _handle_chrome_profile_command(self, raw_text: str) -> Optional[CommandResult]:
