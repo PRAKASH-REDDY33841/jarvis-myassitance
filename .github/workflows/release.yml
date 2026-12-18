@@ -33,6 +33,10 @@ jobs:
         run: |
           python -m pytest -v tests/
 
+      - name: Download offline Vosk model for Windows release
+        run: |
+          python scripts/download_vosk_model.py --variant en-in
+
       - name: Build Windows executable archive
         run: |
           python scripts/build_windows.py

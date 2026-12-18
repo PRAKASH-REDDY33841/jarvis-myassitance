@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sys
 from pathlib import Path
 from typing import Any, Dict
@@ -34,9 +35,17 @@ DEFAULT_WHISPER_MODELS_DIR: Path = MODELS_DIR / "whisper"
 
 
 def ensure_directories() -> None:
-    """Create required writable runtime directories if they do not exist."""
+    """Create required writable runtime directories and seed default settings if missing."""
     for directory in (CONFIG_DIR, MODELS_DIR, DEFAULT_WHISPER_MODELS_DIR, LOGS_DIR):
         directory.mkdir(parents=True, exist_ok=True)
+    if not SETTINGS_FILE.exists():
+        for template in (CONFIG_DIR / "settings.example.json", BASE_DIR / "config" / "settings.example.json"):
+            if template.exists():
+                try:
+                    shutil.copy2(template, SETTINGS_FILE)
+                except OSError:
+                    pass
+                break
 
 
 def resolve_project_path(relative_or_abs: str | Path) -> Path:

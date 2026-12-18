@@ -64,6 +64,14 @@ def main() -> int:
     scripts_out.mkdir(parents=True, exist_ok=True)
     shutil.copy2(ROOT_DIR / "scripts" / "download_vosk_model.py", scripts_out / "download_vosk_model.py")
 
+    # Include the offline Vosk English-India model when present so wake-word & confirmation work out of the box
+    vosk_src = ROOT_DIR / "models" / "vosk-model-small-en-in-0.4"
+    if vosk_src.exists() and any(vosk_src.iterdir()):
+        vosk_dst = bundle_dir / "models" / "vosk-model-small-en-in-0.4"
+        vosk_dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(vosk_src, vosk_dst, dirs_exist_ok=True)
+        print(f"Bundled offline Vosk model: {vosk_dst}")
+
     zip_base = DIST_DIR / "JARVIS-Windows-x64"
     zip_path = Path(f"{zip_base}.zip")
     if zip_path.exists():
