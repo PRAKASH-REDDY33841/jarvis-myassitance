@@ -27,17 +27,23 @@ jobs:
       - name: Run pytest suite
         env:
           QT_QPA_PLATFORM: offscreen
-        shell: powershell
+        shell: python
         run: |
-          python -m pytest -v --tb=short --junitxml=pytest-report.xml tests/
-          $code = $LASTEXITCODE
-          if ($code -ne 0 -and (Test-Path pytest-report.xml)) {
-            [xml]$xml = Get-Content pytest-report.xml
-            foreach ($tc in $xml.testsuite.testcase) {
-              if ($tc.failure -or $tc.error) {
-                $msg = (($tc.failure.'#text' + $tc.error.'#text') -replace "`r?`n", " | ")
-                Write-Output "::error title=$($tc.classname)::$($tc.name) -> $msg"
-              }
-            }
-          }
-          exit $code
+          import subprocess, sys, xml.etree.ElementTree as ET
+          from pathlib import Path
+          proc = subprocess.run([sys.executable, "-m", "pytest", "-v", "--tb=short", "--junitxml=pytest-report.xml", "tests/"], capture_output=True, text=True)
+          print(proc.stdout)
+          print(proc.stderr, file=sys.stderr)
+          if proc.returncode != 0:
+              tail = " | ".join((proc.stdout + "\n" + proc.stderr).splitlines()[-20:])
+              print(f"::error title=pytest exit {proc.returncode}::{tail}")
+              rp = Path("pytest-report.xml")
+              if rp.exists():
+                  root = ET.fromstring(rp.read_text(encoding="utf-8", errors="ignore"))
+                  for tc in root.findall(".//testcase"):
+                      for tag in ("failure", "error"):
+                          el = tc.find(tag)
+                          if el is not None:
+                              detail = (el.get("message", "") + " " + (el.text or "")).replace("\n", " | ")[:900]
+                              print(f"::error title={tc.get('name')}::{detail}")
+          sys.exit(proc.returncode)
