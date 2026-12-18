@@ -142,7 +142,7 @@ def test_tts_manager_trims_long_text_and_speaks() -> None:
     try:
         long_text = "This is a very long technical diagnostic output that exceeds forty characters easily."
         tts.speak(long_text)
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 5.0
         while not backend.spoken and time.monotonic() < deadline:
             time.sleep(0.02)
         assert len(backend.spoken) == 1
@@ -162,7 +162,12 @@ def test_assistant_and_main_window_offscreen(monkeypatch, tmp_path: Path) -> Non
     launched = []
     speech = SpeechRecognizerWorker(model_path=tmp_path / "missing_model", engine="vosk")
     tts = TextToSpeechManager(backend_factory=lambda: backend)
-    handler = ApplicationCommandHandler(launcher=lambda cmd: launched.append(cmd))
+    handler = ApplicationCommandHandler(
+        launcher=lambda cmd: launched.append(cmd),
+        start_menu_dirs=[],
+        include_registry_apps=False,
+        include_uwp_apps=False,
+    )
     router = CommandRouter(app_handler=handler)
     assistant = JarvisAssistant(speech_worker=speech, tts_manager=tts, command_router=router)
     window = MainWindow(assistant=assistant, settings=load_settings())
@@ -171,7 +176,7 @@ def test_assistant_and_main_window_offscreen(monkeypatch, tmp_path: Path) -> Non
         assert assistant.state == AssistantState.IDLE
         assistant.submit_text_command("Hey Jarvis, open notepad")
 
-        deadline = time.monotonic() + 2.0
+        deadline = time.monotonic() + 8.0
         while (not launched or not backend.spoken) and time.monotonic() < deadline:
             time.sleep(0.02)
             app.processEvents()

@@ -27,5 +27,17 @@ jobs:
       - name: Run pytest suite
         env:
           QT_QPA_PLATFORM: offscreen
+        shell: powershell
         run: |
-          python -m pytest -v tests/
+          python -m pytest -v --tb=short --junitxml=pytest-report.xml tests/
+          $code = $LASTEXITCODE
+          if ($code -ne 0 -and (Test-Path pytest-report.xml)) {
+            [xml]$xml = Get-Content pytest-report.xml
+            foreach ($tc in $xml.testsuite.testcase) {
+              if ($tc.failure -or $tc.error) {
+                $msg = (($tc.failure.'#text' + $tc.error.'#text') -replace "`r?`n", " | ")
+                Write-Output "::error title=$($tc.classname)::$($tc.name) -> $msg"
+              }
+            }
+          }
+          exit $code
